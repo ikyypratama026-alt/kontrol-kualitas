@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Lab Kontrol Kualitas · AI Inspeksi &amp; Kalkulator Binomial</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <div class="bg-orb orb-1" aria-hidden="true"></div>
+  <div class="bg-orb orb-2" aria-hidden="true"></div>
+  <div class="bg-grid" aria-hidden="true"></div>
+
+  <div class="container">
+    <header class="hero">
+      <div class="badge"><span class="dot"></span> Distribusi Binomial · AI Powered</div>
+      <h1>Lab Kontrol <span>Kualitas</span></h1>
+      <p class="subtitle">Simulasi inspeksi lampu LED berbasis probabilitas binomial dengan visualisasi interaktif dan asisten <strong>FBI AI</strong>.</p>
+    </header>
+
+    <main>
+      <!-- Panel Kontrol Parameter -->
+      <section class="glass panel">
+        <div class="panel-head">
+          <h2>Parameter Inspeksi</h2>
+          <span class="chip">X ~ Binomial(n, p)</span>
+        </div>
+        <div class="atur">
+          <label class="field">
+            <span>Jumlah sampel (n)</span>
+            <input id="n" type="number" min="1" max="1000" value="4">
+          </label>
+          <label class="field">
+            <span>Peluang cacat (p)</span>
+            <input id="p" type="number" min="0" max="1" step="0.01" value="0.3">
+          </label>
+          <label class="field">
+            <span>Batas cacat (k)</span>
+            <input id="k" type="number" min="0" value="2">
+          </label>
+          <button class="btn btn-primary" onclick="buat()">Hitung probabilitas</button>
+        </div>
+        <div class="presets">
+          <span class="preset-label">Contoh cepat:</span>
+          <button class="btn btn-chip" onclick="contoh(10,0.5,5)">n=10, p=0.5, k=5</button>
+          <button class="btn btn-chip" onclick="contoh(20,0.3,6)">n=20, p=0.3, k=6</button>
+          <button class="btn btn-chip" onclick="contoh(15,0.7,10)">n=15, p=0.7, k=10</button>
+          <button class="btn btn-chip" onclick="contoh(50,0.02,2)">n=50, p=0.02, k=2</button>
+        </div>
+        <p id="pesan" class="alert" role="alert"></p>
+      </section>
+
+      <div id="hasil">
+        <!-- Panggung Animasi Rumus -->
+        <section class="glass panel">
+          <div class="panel-head">
+            <h2>Visualisasi Rumus &amp; Kombinasi</h2>
+            <button class="btn btn-ghost" onclick="animasi()">↻ Putar ulang</button>
+          </div>
+          <div id="panggung">
+            <div id="rumusAnim"></div>
+            <div class="isi">
+              <div id="titik"></div>
+              <div id="batang"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Kartu Statistik -->
+        <section class="glass panel">
+          <div class="panel-head">
+            <h2>Hasil Perhitungan</h2>
+            <span class="chip chip-accent" id="statusBadge">Status Inspeksi</span>
+          </div>
+          <div id="kartu" class="kpi-grid"></div>
+        </section>
+
+        <!-- Grafik Chart.js -->
+        <section class="glass panel">
+          <div class="panel-head">
+            <h2>Grafik Distribusi</h2>
+            <div class="segmented">
+              <button id="btnPmf" class="seg active" onclick="grafik('pmf')">PMF</button>
+              <button id="btnCdf" class="seg" onclick="grafik('cdf')">CDF</button>
+            </div>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="chartDistribusi"></canvas>
+          </div>
+        </section>
+
+        <!-- FBI AI Assistant -->
+        <section class="glass panel ai-panel">
+          <div class="panel-head">
+            <div class="ai-title">
+              <span class="ai-icon">✦</span>
+              <div>
+                <h2>FBI AI Assistant</h2>
+                <small>Analisis cerdas probabilitas, studi kasus &amp; tanya jawab</small>
+              </div>
+            </div>
+            <span class="chip chip-ai">gemini-3.5-flash-lite</span>
+          </div>
+
+          <div class="ai-actions">
+            <button class="btn btn-ai" onclick="panggilAI('analisis')">✦ Analisis AI</button>
+            <button class="btn btn-ghost" onclick="panggilAI('kasus')">Studi Kasus AI</button>
+            <button class="btn btn-ghost" onclick="panggilAI('rekomendasi')">Rekomendasi QC</button>
+          </div>
+
+          <div class="ai-ask">
+            <input id="aiInput" type="text" placeholder="Tanya FBI AI tentang hasil inspeksi ini... (mis: apakah batch ini layak dikirim?)" onkeydown="if(event.key==='Enter')tanyaAI()">
+            <button class="btn btn-primary" onclick="tanyaAI()">Tanya</button>
+          </div>
+
+          <div id="aiOutput" class="ai-output">
+            <p class="ai-placeholder">Klik <strong>Analisis AI</strong>, <strong>Studi Kasus AI</strong>, atau ketik pertanyaanmu di atas untuk mendapatkan penjelasan langsung dari FBI AI.</p>
+          </div>
+        </section>
+
+        <!-- Langkah & Tabel -->
+        <div class="two-col">
+          <section class="glass panel">
+            <div class="panel-head">
+              <h2>Solusi Langkah demi Langkah</h2>
+            </div>
+            <ol id="langkah" class="steps"></ol>
+          </section>
+
+          <section class="glass panel">
+            <div class="panel-head">
+              <h2>Tabel Distribusi</h2>
+            </div>
+            <div class="gulir">
+              <table id="tabel"></table>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <!-- Studi Kasus & Simulasi -->
+      <section id="kasus" class="glass panel">
+        <div class="panel-head">
+          <h2>Simulasi Sampel Acak</h2>
+          <div class="sim-actions">
+            <button class="btn btn-primary" onclick="simulasi()">Ambil sampel acak</button>
+            <button class="btn btn-ghost" onclick="simulasiBanyak(1000)">Simulasi 1.000× uji</button>
+          </div>
+        </div>
+        <p id="cerita" class="story"></p>
+        <div id="papan" class="board"></div>
+        <div class="sim-result-box">
+          <p id="hasilSim" aria-live="polite"></p>
+          <p id="hasilBatch" aria-live="polite"></p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span>Lab Kontrol Kualitas · Distribusi Binomial &amp; FBI AI</span>
+    </footer>
+  </div>
+
+  <script>
+    const prob = () => +$('p').value;
+    const CFG = {
+      cerita: (n, p, k) => `Sebuah pabrik lampu LED memiliki tingkat cacat ${num(p*100)}%. Petugas mengambil ${n} lampu secara acak. Satu kiriman diterima jika lampu cacat paling banyak ${k}. Anggap tiap lampu independen.`,
+      hasil: (x, n) => `Simulasi: ${x} dari ${n} lampu cacat.`
+    };
+  </script>
+  <script src="script.js"></script>
+</body>
+</html>
