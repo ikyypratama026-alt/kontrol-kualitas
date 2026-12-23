@@ -5,11 +5,6 @@ function pmf(n, p, k) {
   for (let i = 1; i <= k; i++) l += Math.log((n - k + i) / i);
   return Math.exp(l + k * Math.log(p) + (n - k) * Math.log1p(-p));
 }
-const jumlah = (n, p, a, b) => {
-  let s = 0;
-  for (let i = a; i <= b; i++) s += pmf(n, p, i);
-  return s;
-};
 const f = x => x.toFixed(4).replace('.', ',');
 const num = x => String(+x.toFixed(4)).replace('.', ',');
 
@@ -19,13 +14,12 @@ function buat() {
   const n = +$('n').value, k = +$('k').value, p = prob();
   $('pesan').textContent = '';
   if (!Number.isInteger(n) || !Number.isInteger(k) || n < 1 || n > 1000 || k < 0 || k > n || !(p > 0 && p < 1)) {
-    $('pesan').textContent = 'Periksa angka: n 1–1000, k 0 sampai n, p di antara 0 dan 1.';
-    $('hasil').hidden = $('kasus').hidden = true;
+    $('pesan').textContent = 'Periksa angka: n 1–1000, k 0–n, p di antara 0 dan 1.';
+    $('hasil').hidden = true;
     return;
   }
   $('cerita').textContent = CFG.cerita(n, p, k);
-  $('kasus').hidden = false;
-  gambar(Math.min(n, 100));
+  gambar(Math.min(n, 60));
   $('hasilSim').textContent = '';
   $('hasilBatch').textContent = '';
   $('hasil').hidden = false;
@@ -45,7 +39,7 @@ function simulasi() {
     x += kena;
     e.className = '';
     void e.offsetWidth;
-    e.style.animationDelay = Math.min(i * 0.03, 0.8) + 's';
+    e.style.animationDelay = Math.min(i * 0.025, 0.7) + 's';
     e.className = kena ? 'kena' : 'lolos';
   });
   const status = x <= k ? 'DITERIMA' : 'DITOLAK';
@@ -80,11 +74,14 @@ function tampil(n, p, k) {
   const d = data[k], v = n * p * (1 - p), modus = Math.min(n, Math.floor((n + 1) * p));
 
   const badge = $('statusBadge');
+  badge.className = 'status-pill';
   if (d.c >= 0.8) {
     badge.textContent = `Peluang Terima Tinggi (${(d.c * 100).toFixed(1)}%)`;
   } else if (d.c >= 0.5) {
+    badge.classList.add('warn');
     badge.textContent = `Peluang Terima Sedang (${(d.c * 100).toFixed(1)}%)`;
   } else {
+    badge.classList.add('risk');
     badge.textContent = `Risiko Tolak Tinggi (${((1 - d.c) * 100).toFixed(1)}%)`;
   }
 
@@ -93,22 +90,20 @@ function tampil(n, p, k) {
     kartu(`Paling banyak P(X ≤ ${k})`, d.c.toFixed(6), true) +
     kartu(`Setidaknya P(X ≥ ${k})`, d.g.toFixed(6)) +
     kartu('Mean (μ)', num(n * p)) +
-    kartu('Varians (σ²)', num(v)) +
-    kartu('Standar Deviasi (σ)', num(Math.sqrt(v))) +
-    kartu('Modus', modus) +
-    kartu('Kemiringan', num((1 - 2 * p) / Math.sqrt(v)));
+    kartu('Std Dev (σ)', num(Math.sqrt(v))) +
+    kartu('Modus', modus);
 
   const langkah = [
     `Parameter: n = ${n}, p = ${num(p)}, k = ${k}, q = 1 − p = ${num(1 - p)}.`,
-    `Rumus: ${rumus(n, p, k)}`,
+    `Rumus: P(X=${k}) = C(${n},${k}) × ${num(p)}^${k} × ${num(1 - p)}^${n - k}.`,
     `P(X = ${k}) = ${d.x.toFixed(6)} (${(d.x * 100).toFixed(2)}%).`,
-    `P(X ≤ ${k}) = jumlah P(X = 0) sampai P(X = ${k}) = ${d.c.toFixed(6)} (${(d.c * 100).toFixed(2)}%).`,
+    `P(X ≤ ${k}) = Σ P(X=i) dari 0 sampai ${k} = ${d.c.toFixed(6)} (${(d.c * 100).toFixed(2)}%).`,
     `P(X ≥ ${k}) = 1 − P(X ≤ ${k - 1}) = ${d.g.toFixed(6)} (${(d.g * 100).toFixed(2)}%).`
   ];
-  $('langkah').innerHTML = langkah.map((t, i) => `<li style="animation-delay:${i * 0.12}s">${t}</li>`).join('');
+  $('langkah').innerHTML = langkah.map(t => `<li>${t}</li>`).join('');
 
   $('tabel').innerHTML =
-    '<tr><th>k</th><th>P(X = k)</th><th>P(X ≤ k)</th><th>P(X ≥ k)</th></tr>' +
+    '<tr><th>k</th><th>P(X=k)</th><th>P(X≤k)</th><th>P(X≥k)</th></tr>' +
     data.map((r, i) =>
       `<tr class="${i === k ? 'pilih' : ''}"><td>${i}</td><td>${r.x.toFixed(6)}</td><td>${r.c.toFixed(6)}</td><td>${r.g.toFixed(6)}</td></tr>`
     ).join('');
@@ -124,7 +119,7 @@ function animasi() {
   for (let i = 1; i <= k; i++) C = C * (n - k + i) / i;
   C = Math.round(C);
   $('rumusAnim').innerHTML =
-    `P(X = ${k}) = C(${n},${k}) <em>${num(p)}<sup>${k}</sup></em> <u>${num(1 - p)}<sup>${n - k}</sup></u> = <b>${f(x)}</b>`;
+    `P(X=${k}) = C(${n},${k}) <em>${num(p)}<sup>${k}</sup></em> <u>${num(1 - p)}<sup>${n - k}</sup></u> = <b>${f(x)}</b>`;
 
   const awal = Math.max(0, Math.min(k - 3, n - 6));
   const lihat = data.slice(awal, awal + 7);
@@ -133,7 +128,7 @@ function animasi() {
 
   $('batang').innerHTML = lihat.map((r, j) => {
     const i = awal + j;
-    return `<div class="kolom"><span>${f(r.x)}</span><i class="${i === k ? 'pilih' : ''}" style="height:${Math.max(4, (r.x / maks) * 165)}px;animation-delay:${j * 0.1}s">${i === k ? '<s></s>'.repeat(bagi) : ''}</i><small>${i}</small></div>`;
+    return `<div class="kolom"><span>${f(r.x)}</span><i class="${i === k ? 'pilih' : ''}" style="height:${Math.max(4, (r.x / maks) * 140)}px;animation-delay:${j * 0.08}s">${i === k ? '<s></s>'.repeat(bagi) : ''}</i><small>${i}</small></div>`;
   }).join('');
 
   const semua = [];
@@ -154,7 +149,7 @@ function animasi() {
     baris[t]?.classList.add('tampil');
     isi[t]?.classList.add('tampil');
     if (++t >= bagi) clearInterval(timer);
-  }, 350);
+  }, 300);
 }
 
 function grafik(m) {
@@ -164,12 +159,8 @@ function grafik(m) {
   const k = +$('k').value;
   const labels = data.map((_, i) => i);
   const values = data.map(r => m === 'pmf' ? r.x : r.c);
-  const bgColors = data.map((_, i) =>
-    i === k ? 'rgba(249, 115, 22, 0.92)' : 'rgba(34, 211, 238, 0.35)'
-  );
-  const borderColors = data.map((_, i) =>
-    i === k ? '#fb923c' : 'rgba(34, 211, 238, 0.7)'
-  );
+  const bgColors = data.map((_, i) => i === k ? '#d97706' : '#99f6e4');
+  const borderColors = data.map((_, i) => i === k ? '#b45309' : '#0f766e');
 
   const ctx = $('chartDistribusi').getContext('2d');
   if (chartInstance) chartInstance.destroy();
@@ -183,14 +174,14 @@ function grafik(m) {
         backgroundColor: bgColors,
         borderColor: borderColors,
         borderWidth: 1,
-        borderRadius: 4
+        borderRadius: 5
       }]
     },
     options: {
       responsive: true,
       maintainAspectRatio: false,
       plugins: {
-        legend: { labels: { color: '#cbd5e1', font: { family: 'Inter' } } },
+        legend: { labels: { color: '#334155', font: { family: 'DM Sans' } } },
         tooltip: {
           callbacks: {
             label: ctx => `${ctx.dataset.label}: ${ctx.parsed.y.toFixed(6)} (${(ctx.parsed.y * 100).toFixed(2)}%)`
@@ -198,17 +189,8 @@ function grafik(m) {
         }
       },
       scales: {
-        x: {
-          title: { display: true, text: 'Jumlah Cacat (k)', color: '#94a3b8' },
-          ticks: { color: '#94a3b8' },
-          grid: { color: 'rgba(148, 163, 184, 0.08)' }
-        },
-        y: {
-          beginAtZero: true,
-          title: { display: true, text: 'Probabilitas', color: '#94a3b8' },
-          ticks: { color: '#94a3b8' },
-          grid: { color: 'rgba(148, 163, 184, 0.08)' }
-        }
+        x: { title: { display: true, text: 'Jumlah Cacat (k)', color: '#64748b' }, grid: { display: false } },
+        y: { beginAtZero: true, title: { display: true, text: 'Probabilitas', color: '#64748b' }, grid: { color: '#e2e8f0' } }
       }
     }
   });
@@ -219,9 +201,6 @@ function contoh(n, p, k) {
   buat();
 }
 
-const rumus = (n, p, k) => `P(X=${k}) = C(${n},${k}) × ${num(p)}^${k} × ${num(1 - p)}^${n - k}.`;
-
-/* ====== FBI AI INTEGRATION ====== */
 function konteksSaatIni() {
   const n = +$('n').value, p = prob(), k = +$('k').value;
   const d = data[k] || { x: 0, c: 0, g: 0 };
@@ -237,7 +216,7 @@ function konteksSaatIni() {
 
 async function panggilAI(tipe, pertanyaan = '') {
   const out = $('aiOutput');
-  out.innerHTML = `<span class="ai-loading"><span class="spinner"></span> FBI AI sedang menganalisis data inspeksi...</span>`;
+  out.innerHTML = `<span class="spinner"></span> FBI AI sedang menganalisis data inspeksi...`;
   try {
     const res = await fetch('/api/ai', {
       method: 'POST',
@@ -250,7 +229,7 @@ async function panggilAI(tipe, pertanyaan = '') {
   } catch (err) {
     out.textContent = `Catatan: ${err.message}
 
-Pastikan aplikasi dijalankan di Vercel / server dengan environment variable GEMINI_API_KEY yang aktif.`;
+Pastikan GEMINI_API_KEY sudah diatur di Environment Variables Vercel lalu lakukan Redeploy.`;
   }
 }
 

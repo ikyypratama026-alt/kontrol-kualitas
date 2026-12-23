@@ -1,6 +1,3 @@
-// Serverless Function Vercel: /api/ai
-// Pastikan GEMINI_API_KEY sudah diatur di Environment Variables Vercel.
-
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method tidak diizinkan. Gunakan POST.' });
@@ -8,7 +5,7 @@ export default async function handler(req, res) {
 
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
-    return res.status(500).json({ error: 'GEMINI_API_KEY belum diatur di server/Vercel.' });
+    return res.status(500).json({ error: 'GEMINI_API_KEY belum diatur di Vercel.' });
   }
 
   try {
@@ -23,17 +20,17 @@ export default async function handler(req, res) {
     let prompt = '';
     if (tipe === 'kasus') {
       prompt = `${ringkasan}
-Buat 1 studi kasus nyata dan ringkas di dunia manufaktur/kontrol kualitas lampu LED yang sesuai dengan angka di atas. Sertakan kesimpulan apakah kiriman layak diterima.`;
+Buat 1 studi kasus singkat kontrol kualitas lampu LED yang sesuai dengan angka di atas beserta kesimpulan apakah kiriman layak diterima.`;
     } else if (tipe === 'rekomendasi') {
       prompt = `${ringkasan}
-Berikan 3 rekomendasi praktis kontrol kualitas (QC) untuk tim inspeksi pabrik berdasarkan peluang penerimaan dan risiko cacat di atas.`;
+Berikan 3 rekomendasi praktis kontrol kualitas (QC) berdasarkan peluang penerimaan dan risiko cacat di atas.`;
     } else if (tipe === 'tanya') {
       prompt = `${ringkasan}
-Jawab pertanyaan pengguna berikut secara jelas, singkat, dan mudah dipahami dalam Bahasa Indonesia:
+Jawab pertanyaan pengguna berikut dalam Bahasa Indonesia secara jelas dan ringkas:
 "${pertanyaan}"`;
     } else {
       prompt = `${ringkasan}
-Berikan analisis ringkas dan mudah dipahami dalam Bahasa Indonesia: apa arti P(X=${k}), peluang batch diterima P(X<=${k}), dan apakah proses produksi ini tergolong aman atau berisiko.`;
+Berikan analisis singkat dalam Bahasa Indonesia: arti P(X=${k}), peluang batch diterima P(X<=${k}), dan penilaian risiko proses produksi.`;
     }
 
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`;
